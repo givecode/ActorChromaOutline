@@ -12,7 +12,7 @@ The plugin uses Unreal Engine Custom Depth, Custom Stencil, and an unbound post-
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `0.4.2` |
+| Plugin version | `0.4.3` |
 | Native Unreal Engine version | `5.4-5.8` |
 | Declared platform | Windows 64-bit (`Win64`) |
 | Module | `ActorChromaOutline` |
@@ -86,14 +86,14 @@ Compile and save the Blueprint.
 In the Blueprint Event Graph, get the component and call:
 
 ```text
-Set Outline
+Set Outline Color
 ```
 
 Choose `Blue`, `Green`, `Red`, `White`, or `Yellow`.
 
 ### Expected Result
 
-When the Blueprint runs, all valid Primitive Components owned directly by that Actor render with the selected outline color. Calling `Set Outline` with `None`, or calling `Hide Outline`, disables the outline.
+When the Blueprint runs, all valid Primitive Components owned directly by that Actor render with the selected outline color. Calling `Set Outline Color` with `None`, or calling `Hide Outline`, disables the outline.
 
 ## Blueprint API
 
@@ -102,15 +102,15 @@ All callable nodes are under the **Chroma Outline** category.
 | Node | Purpose |
 | --- | --- |
 | `Get Outline Color` | Returns the currently stored `EChromaColor`. |
-| `Set Outline` | Immediately applies a new color. `None` disables the outline. |
+| `Set Outline Color` | Immediately applies a new color. `None` disables the outline. |
 | `Show Outline` | Restores the most recent visible color. |
 | `Hide Outline` | Disables the outline while retaining the last visible color. |
-| `Set Outline With Duration` | Applies `Initial Color`, waits for `Seconds`, then applies `Final Color`. |
-| `Cancel Outline Duration` | Cancels the timer created by `Set Outline With Duration`. It does not change the current color. |
-| `Lock` | Prevents subsequent color and timed-transition changes. |
-| `Unlock` | Allows outline changes again. |
+| `Start Outline Timer` | Applies `Initial Color`, waits for `Seconds`, then applies `Final Color`. |
+| `Cancel Outline Timer` | Cancels the timer created by `Start Outline Timer`. It does not change the current color. |
+| `Lock Outline` | Prevents subsequent color and timed-transition changes. |
+| `Unlock Outline` | Allows outline changes again. |
 
-If `Set Outline With Duration` receives a value of `0` or less for `Seconds`, it applies the final color immediately.
+If `Start Outline Timer` receives a value of `0` or less for `Seconds`, it applies the final color immediately.
 
 ### Blueprint Events
 
@@ -146,7 +146,7 @@ Objective, Quest, Boss, NPC
 
 ## Timed Outline Example
 
-Use `Set Outline With Duration` to display a temporary color:
+Use `Start Outline Timer` to display a temporary color:
 
 ```text
 Initial Color: Yellow
@@ -154,11 +154,11 @@ Final Color: None
 Seconds: 1.5
 ```
 
-This displays a yellow outline for 1.5 seconds and then disables it. Starting another timed transition replaces the previous pending timer. `Cancel Outline Duration` stops the pending final-color change.
+This displays a yellow outline for 1.5 seconds and then disables it. Starting another timed transition replaces the previous pending timer. `Cancel Outline Timer` stops the pending final-color change.
 
 ## Locking
 
-After `Lock` is called, `Set Outline`, `Show Outline`, `Hide Outline`, and `Set Outline With Duration` cannot change the component state. Call `Unlock` before requesting another change.
+After `Lock Outline` is called, `Set Outline Color`, `Show Outline`, `Hide Outline`, and `Start Outline Timer` cannot change the component state. Call `Unlock Outline` before requesting another change.
 
 If the component becomes locked while a duration timer is already running, the timer cannot apply its final color while the component remains locked.
 
@@ -195,14 +195,14 @@ Include the component header and call the same runtime API exposed to Blueprint:
 if (UActorChromaOutlineComponent* Outline =
         Actor->FindComponentByClass<UActorChromaOutlineComponent>())
 {
-    Outline->SetOutline(EChromaColor::Yellow);
+    Outline->SetOutlineColor(EChromaColor::Yellow);
 }
 ```
 
 Timed transition example:
 
 ```cpp
-Outline->SetOutlineWithDuration(
+Outline->StartOutlineTimer(
     EChromaColor::Red,
     EChromaColor::None,
     1.0f);
@@ -231,7 +231,7 @@ Outline->SetOutlineWithDuration(
 
 ### `Show Outline` does not display anything
 
-Call `Set Outline` with a visible color at least once. `Show Outline` restores the most recent visible color; it cannot restore a color when none has been recorded.
+Call `Set Outline Color` with a visible color at least once. `Show Outline` restores the most recent visible color; it cannot restore a color when none has been recorded.
 
 ### Outline changes are ignored
 
@@ -240,7 +240,7 @@ Call `Set Outline` with a visible color at least once. `Show Outline` restores t
 
 ### A timed transition does not reach the final color
 
-- Check whether `Cancel Outline Duration` was called.
+- Check whether `Cancel Outline Timer` was called.
 - Check whether the component became locked before the timer completed.
 
 ### Fab installation reports `403`

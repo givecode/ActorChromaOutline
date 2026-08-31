@@ -12,7 +12,7 @@ Actor Chroma Outline 是一个面向 Blueprint 的 Unreal Engine Runtime 插件�
 
 | 项目 | 值 |
 | --- | --- |
-| 插件版本 | `0.4.2` |
+| 插件版本 | `0.4.3` |
 | 原生 Unreal Engine 版本 | `5.4-5.8` |
 | 声明平台 | Windows 64-bit（`Win64`） |
 | Module | `ActorChromaOutline` |
@@ -86,14 +86,14 @@ Actor Chroma Outline Component
 在 Blueprint Event Graph 中获取该组件并调用：
 
 ```text
-Set Outline
+Set Outline Color
 ```
 
 选择 `Blue`、`Green`、`Red`、`White` 或 `Yellow`。
 
 ### 预期结果
 
-Blueprint 运行后，该 Actor 直接拥有的全部有效 Primitive Component 会显示所选轮廓颜色。调用 `Set Outline` 并选择 `None`，或者调用 `Hide Outline`，都会关闭轮廓。
+Blueprint 运行后，该 Actor 直接拥有的全部有效 Primitive Component 会显示所选轮廓颜色。调用 `Set Outline Color` 并选择 `None`，或者调用 `Hide Outline`，都会关闭轮廓。
 
 ## Blueprint API
 
@@ -102,15 +102,15 @@ Blueprint 运行后，该 Actor 直接拥有的全部有效 Primitive Component 
 | 节点 | 作用 |
 | --- | --- |
 | `Get Outline Color` | 返回当前保存的 `EChromaColor`。 |
-| `Set Outline` | 立即应用新颜色；`None` 表示关闭轮廓。 |
+| `Set Outline Color` | 立即应用新颜色；`None` 表示关闭轮廓。 |
 | `Show Outline` | 恢复最近一次可见颜色。 |
 | `Hide Outline` | 关闭轮廓，同时保留最近一次可见颜色。 |
-| `Set Outline With Duration` | 应用 `Initial Color`，等待 `Seconds`，然后应用 `Final Color`。 |
-| `Cancel Outline Duration` | 取消 `Set Outline With Duration` 创建的计时器，但不改变当前颜色。 |
-| `Lock` | 阻止后续颜色变化和定时切换。 |
-| `Unlock` | 重新允许轮廓变化。 |
+| `Start Outline Timer` | 应用 `Initial Color`，等待 `Seconds`，然后应用 `Final Color`。 |
+| `Cancel Outline Timer` | 取消 `Start Outline Timer` 创建的计时器，但不改变当前颜色。 |
+| `Lock Outline` | 阻止后续颜色变化和定时切换。 |
+| `Unlock Outline` | 重新允许轮廓变化。 |
 
-如果 `Set Outline With Duration` 的 `Seconds` 为 `0` 或负数，插件会立即应用最终颜色。
+如果 `Start Outline Timer` 的 `Seconds` 为 `0` 或负数，插件会立即应用最终颜色。
 
 ### Blueprint 事件
 
@@ -146,7 +146,7 @@ Objective, Quest, Boss, NPC
 
 ## 定时轮廓示例
 
-使用 `Set Outline With Duration` 显示临时颜色：
+使用 `Start Outline Timer` 显示临时颜色：
 
 ```text
 Initial Color: Yellow
@@ -154,11 +154,11 @@ Final Color: None
 Seconds: 1.5
 ```
 
-这会显示黄色轮廓 1.5 秒，然后关闭轮廓。再次启动定时切换会替换上一个尚未完成的计时器。`Cancel Outline Duration` 会停止等待中的最终颜色变化。
+这会显示黄色轮廓 1.5 秒，然后关闭轮廓。再次启动定时切换会替换上一个尚未完成的计时器。`Cancel Outline Timer` 会停止等待中的最终颜色变化。
 
 ## 锁定
 
-调用 `Lock` 后，`Set Outline`、`Show Outline`、`Hide Outline` 和 `Set Outline With Duration` 都不能改变组件状态。需要先调用 `Unlock`，然后再请求新的变化。
+调用 `Lock Outline` 后，`Set Outline Color`、`Show Outline`、`Hide Outline` 和 `Start Outline Timer` 都不能改变组件状态。需要先调用 `Unlock Outline`，然后再请求新的变化。
 
 如果定时器运行期间组件被锁定，组件保持锁定时，计时器无法应用最终颜色。
 
@@ -195,14 +195,14 @@ Setup 会在 Actor Construction 阶段和 `BeginPlay` 重新应用。Setup Actor
 if (UActorChromaOutlineComponent* Outline =
         Actor->FindComponentByClass<UActorChromaOutlineComponent>())
 {
-    Outline->SetOutline(EChromaColor::Yellow);
+    Outline->SetOutlineColor(EChromaColor::Yellow);
 }
 ```
 
 定时切换示例：
 
 ```cpp
-Outline->SetOutlineWithDuration(
+Outline->StartOutlineTimer(
     EChromaColor::Red,
     EChromaColor::None,
     1.0f);
@@ -231,7 +231,7 @@ Outline->SetOutlineWithDuration(
 
 ### `Show Outline` 没有效果
 
-至少先调用一次 `Set Outline` 并设置可见颜色。`Show Outline` 只会恢复最近一次可见颜色；如果从未记录过可见颜色，就没有内容可以恢复。
+至少先调用一次 `Set Outline Color` 并设置可见颜色。`Show Outline` 只会恢复最近一次可见颜色；如果从未记录过可见颜色，就没有内容可以恢复。
 
 ### 轮廓变化被忽略
 
@@ -240,7 +240,7 @@ Outline->SetOutlineWithDuration(
 
 ### 定时切换没有到达最终颜色
 
-- 检查是否调用了 `Cancel Outline Duration`。
+- 检查是否调用了 `Cancel Outline Timer`。
 - 检查计时结束前组件是否被锁定。
 
 ### Fab 安装出现 `403`
